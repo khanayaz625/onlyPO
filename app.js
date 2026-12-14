@@ -508,17 +508,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const element = document.getElementById('poDocument');
         const refNo = (document.getElementById('refNo').value || 'PO').replace(/[\\/\\:]/g, '_');
 
-        // Configure PDF generation with page size matching Word document
+        // Configure PDF generation with exact A4 1:1 dimensions matching the preview
         const opt = {
-            margin: [5, 5, 5, 5], // small margins to avoid clipping
+            margin: 0,
             filename: `${refNo}.pdf`,
             image: { type: 'jpeg', quality: 0.98 },
             html2canvas: {
                 scale: 2,
                 useCORS: true,
                 logging: false,
-                scrollY: 0
+                scrollY: 0,
+                scrollX: 0,
+                backgroundColor: '#ffffff'
             },
+            pagebreak: { mode: ['avoid-all'] },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
 
@@ -542,27 +545,220 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnDownloadDoc = document.getElementById('btnDownloadDoc');
 
-    function getCleanDocumentHtmlForExport() {
-        const clone = document.getElementById('poDocument').cloneNode(true);
-        clone.querySelectorAll('.no-print').forEach(el => el.remove());
-        clone.querySelectorAll('[contenteditable]').forEach(el => {
-            el.removeAttribute('contenteditable');
-            el.removeAttribute('data-input-id');
-            el.removeAttribute('data-item-id');
-            el.removeAttribute('data-key');
-            el.removeAttribute('data-placeholder');
-            el.removeAttribute('data-multiline');
-            el.removeAttribute('data-date-field');
-            el.classList.remove('editable-preview', 'editable-media');
-        });
-        return clone.outerHTML;
+    function imageElementToDataUrl(imgEl) {
+        if (!imgEl || imgEl.style.display === 'none' || !imgEl.getAttribute('src')) return '';
+        const src = imgEl.getAttribute('src');
+        if (src.startsWith('data:')) return src;
+        try {
+            if (!imgEl.complete || imgEl.naturalWidth === 0) return src;
+            const canvas = document.createElement('canvas');
+            canvas.width = imgEl.naturalWidth;
+            canvas.height = imgEl.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(imgEl, 0, 0);
+            return canvas.toDataURL('image/png');
+        } catch (e) {
+            return src;
+        }
+    }
+
+    function getPreviewText(id, fallback = '') {
+        const el = document.getElementById(id);
+        return el ? el.innerText.trim() : fallback;
+    }
+
+    function buildWordCompatibleHtml() {
+        const logoDataUrl = imageElementToDataUrl(document.getElementById('previewLogoImg'));
+        const sigImgEl = document.getElementById('previewSignatureImg');
+        const sigDataUrl = (sigImgEl && sigImgEl.style.display !== 'none') ? imageElementToDataUrl(sigImgEl) : '';
+
+        const supplierName = escapeHtml(getPreviewText('previewSupplierName'));
+        const supplierAddress = escapeHtml(getPreviewText('previewSupplierAddress')).replace(/\n/g, '<br>');
+        const supplierGstin = escapeHtml(getPreviewText('previewSupplierGstin'));
+        const supplierMobile = escapeHtml(getPreviewText('previewSupplierMobile'));
+
+        const refNo = escapeHtml(getPreviewText('previewRefNo'));
+        const poDate = escapeHtml(getPreviewText('previewPoDate', '-'));
+        const buyerOrderNo = escapeHtml(getPreviewText('previewBuyerOrderNo', '-'));
+        const buyerOrderDate = escapeHtml(getPreviewText('previewBuyerOrderDate', '-'));
+        const poSubject = escapeHtml(getPreviewText('previewPoSubject'));
+
+        const totalQty = escapeHtml(getPreviewText('previewTotalQty', '0'));
+        const amountWords = escapeHtml(getPreviewText('previewAmountWords'));
+        const paymentTerms = escapeHtml(getPreviewText('previewPaymentTerms', '-'));
+        const otherRef = escapeHtml(getPreviewText('previewOtherRef', '-'));
+
+        const companyName = escapeHtml(getPreviewText('previewCompanyName'));
+        const companyAddress = escapeHtml(getPreviewText('previewCompanyAddressShort'));
+        const companyGstin = escapeHtml(getPreviewText('previewCompanyGstin'));
+        const companyEmail = escapeHtml(getPreviewText('previewCompanyEmail'));
+        const signatoryName = escapeHtml(getPreviewText('previewSignatoryName'));
+        const signatoryTitle = escapeHtml(getPreviewText('previewSignatoryTitle'));
+
+        const itemRowsHtml = lineItems.map((item, idx) => `
+            <tr>
+                <td style="border-right:1px solid #000; padding:5px 4px; text-align:center; vertical-align:top; font-size:13.5px;">${idx + 1}</td>
+                <td style="border-right:1px solid #000; padding:5px 6px; vertical-align:top; font-size:13.5px;">${escapeHtml(item.pkgs || '')}</td>
+                <td style="border-right:1px solid #000; padding:5px 6px; vertical-align:top; font-size:13.5px;"><strong>${escapeHtml(item.description || '')}</strong></td>
+                <td style="border-right:1px solid #000; padding:5px 4px; text-align:center; vertical-align:top; font-size:13.5px;">${escapeHtml(item.hsn || '')}</td>
+                <td style="border-right:1px solid #000; padding:5px 4px; text-align:center; vertical-align:top; font-size:13.5px;">${escapeHtml(String(item.quantity ?? ''))}</td>
+                <td style="padding:5px 4px; text-align:center; vertical-align:top; font-size:13.5px;">${escapeHtml(String(item.rate ?? ''))}</td>
+            </tr>
+        `).join('');
+
+        // Filler row so the items table matches the tall grid box look in the live preview
+        const fillerHeightPx = Math.max(80, 260 - (lineItems.length * 24));
+        const fillerRowHtml = `
+            <tr style="height:${fillerHeightPx}px;">
+                <td style="border-right:1px solid #000; height:${fillerHeightPx}px;">&nbsp;</td>
+                <td style="border-right:1px solid #000;">&nbsp;</td>
+                <td style="border-right:1px solid #000;">&nbsp;</td>
+                <td style="border-right:1px solid #000;">&nbsp;</td>
+                <td style="border-right:1px solid #000;">&nbsp;</td>
+                <td>&nbsp;</td>
+            </tr>
+        `;
+
+        const logoHtml = logoDataUrl
+            ? `<div style="margin-bottom:6px;"><img src="${logoDataUrl}" alt="Company Logo" style="max-height:55px; max-width:180px;" /></div>`
+            : '';
+
+        const sigHtml = sigDataUrl
+            ? `<img src="${sigDataUrl}" alt="Signature" style="max-height:70px; max-width:170px; margin-top:14px;" />`
+            : `<div style="font-family:'Caveat',cursive; font-size:22px; color:#1e3a8a; margin-top:20px;">${signatoryName || 'Signature'}</div>`;
+
+        return `
+            <div style="font-family:'Times New Roman', Times, serif; color:#000000; width:100%;">
+                <div style="text-align:center; margin-bottom:8px;">
+                    ${logoHtml}
+                    <div style="font-size:18px; font-weight:bold; letter-spacing:1px; text-transform:uppercase; text-decoration:underline;">PURCHASE ORDER</div>
+                </div>
+
+                <table style="width:100%; border-collapse:collapse; border:1.5px solid #000000; font-family:'Times New Roman', Times, serif; color:#000000;">
+                    <!-- Header Split Row -->
+                    <tr>
+                        <td style="width:55%; border-right:1px solid #000000; border-bottom:1px solid #000000; padding:6px 10px; vertical-align:top;">
+                            <div style="font-size:12.5px; margin-bottom:2px;">Supplier (Bill from)</div>
+                            <div style="font-size:15.5px; font-weight:bold;">${supplierName}</div>
+                            <div style="font-size:12px; margin:2px 0 4px 0;">${supplierAddress}</div>
+                            <div style="font-size:13.5px; font-weight:bold;">GSTIN : ${supplierGstin}</div>
+                            <div style="font-size:13.5px; font-weight:bold;">Mob:${supplierMobile}</div>
+                        </td>
+                        <td style="width:45%; border-bottom:1px solid #000000; padding:0; vertical-align:top;">
+                            <table style="width:100%; border-collapse:collapse;">
+                                <tr>
+                                    <td style="width:50%; border-right:1px solid #000000; border-bottom:1px solid #000000; padding:6px 8px; vertical-align:top;">
+                                        <div style="font-size:12.5px;">Ref:</div>
+                                        <div style="font-size:13.5px; font-weight:bold; margin-top:2px;">${refNo}</div>
+                                    </td>
+                                    <td style="width:50%; border-bottom:1px solid #000000; padding:6px 8px; vertical-align:top;">
+                                        <div style="font-size:12.5px;">Dated:</div>
+                                        <div style="font-size:13.5px; font-weight:bold; margin-top:2px;">${poDate}</div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="width:50%; border-right:1px solid #000000; padding:6px 8px; vertical-align:top;">
+                                        <div style="font-size:12.5px;">Buyer's Order No.</div>
+                                        <div style="font-size:13.5px; font-weight:bold; margin-top:2px;">${buyerOrderNo}</div>
+                                    </td>
+                                    <td style="width:50%; padding:6px 8px; vertical-align:top;">
+                                        <div style="font-size:12.5px;">Dated</div>
+                                        <div style="font-size:13.5px; font-weight:bold; margin-top:2px;">${buyerOrderDate}</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Subject Row -->
+                    <tr>
+                        <td colspan="2" style="border-bottom:1px solid #000000; padding:6px 10px; font-size:14.5px;">
+                            <strong>Subject:</strong> ${poSubject}
+                        </td>
+                    </tr>
+
+                    <!-- Items Table -->
+                    <tr>
+                        <td colspan="2" style="padding:0;">
+                            <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:7%; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px; font-size:11px; text-align:center;">Sl. No.</th>
+                                        <th style="width:18%; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px; font-size:11px; text-align:center;">No. &amp;Kind of Pkgs.</th>
+                                        <th style="width:43%; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px; font-size:11px; text-align:center;">Description of Goods</th>
+                                        <th style="width:14%; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px; font-size:11px; text-align:center;">HSN/SAC</th>
+                                        <th style="width:9%; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px; font-size:11px; text-align:center;">Qty</th>
+                                        <th style="width:9%; border-bottom:1px solid #000; padding:5px 4px; font-size:11px; text-align:center;">Rate</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${itemRowsHtml}
+                                    ${fillerRowHtml}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td style="border-top:1px solid #000; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px;"></td>
+                                        <td style="border-top:1px solid #000; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px;"></td>
+                                        <td style="border-top:1px solid #000; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 6px; text-align:right; font-size:13.5px;"><strong>Total</strong></td>
+                                        <td style="border-top:1px solid #000; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px;"></td>
+                                        <td style="border-top:1px solid #000; border-right:1px solid #000; border-bottom:1px solid #000; padding:5px 4px; text-align:center; font-size:13.5px;"><strong>${totalQty}</strong></td>
+                                        <td style="border-top:1px solid #000; border-bottom:1px solid #000; padding:5px 4px;"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Amount in Words -->
+                    <tr>
+                        <td colspan="2" style="border-bottom:1px solid #000000; padding:6px 10px;">
+                            <table style="width:100%; border-collapse:collapse;">
+                                <tr>
+                                    <td style="width:36%; font-size:13.5px; font-weight:bold;">Amount Chargeable (in words)</td>
+                                    <td style="width:64%; font-size:13.5px; font-weight:bold; font-style:italic; text-align:right;">${amountWords}</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Payment & Other References -->
+                    <tr>
+                        <td colspan="2" style="border-bottom:1px solid #000000; padding:8px 10px; font-size:13.5px;">
+                            <div><strong>Mode/Terms of Payment :</strong> ${paymentTerms}</div>
+                            <div style="margin-top:6px;"><strong>Other References:</strong> ${otherRef}</div>
+                        </td>
+                    </tr>
+
+                    <!-- Company Footer & Signatory -->
+                    <tr>
+                        <td colspan="2" style="padding:8px 10px;">
+                            <table style="width:100%; border-collapse:collapse;">
+                                <tr>
+                                    <td style="width:60%; vertical-align:top; font-size:13.5px;">
+                                        <div style="font-weight:bold; margin-bottom:4px;">For ${companyName} ${companyAddress}</div>
+                                        <div style="font-size:13px; margin-top:2px;">Company's GSTIN/UIN: <strong>${companyGstin}</strong></div>
+                                        <div style="font-size:13px; margin-top:2px;">E-Mail: ${companyEmail}</div>
+                                        <div style="margin-top:14px;">
+                                            <div>${signatoryName}</div>
+                                            <div>${signatoryTitle}</div>
+                                        </div>
+                                    </td>
+                                    <td style="width:40%; vertical-align:top; text-align:center;">
+                                        <div style="font-size:13px; font-weight:bold;">Authorised Signatory</div>
+                                        <div>${sigHtml}</div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        `;
     }
 
     btnDownloadDoc.addEventListener('click', () => {
         const refNo = (document.getElementById('refNo').value || 'PurchaseOrder').replace(/[\\/\\:]/g, '_');
-        // Capture clean live preview HTML without edit controls
-        const previewHtml = getCleanDocumentHtmlForExport();
-        // Wrap the preview HTML in Word-compatible container with proper page settings
+        const previewHtml = buildWordCompatibleHtml();
         const wordDocHtml = `
             <html xmlns:o='urn:schemas-microsoft-com:office:office' 
                   xmlns:w='urn:schemas-microsoft-com:office:word' 
@@ -579,10 +775,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 </xml>
                 <![endif]-->
                 <style>
-    @page { size: A4 portrait; margin: 15mm 15mm 15mm 15mm; }
-    body { margin:0; padding:0; }
-    * { page-break-inside: avoid; }
-</style>
+                    @page { size: A4 portrait; margin: 10mm 12mm 10mm 12mm; }
+                    body { margin: 0; padding: 0; font-family: 'Times New Roman', Times, serif; }
+                    table { border-collapse: collapse; }
+                </style>
             </head>
             <body>
                 ${previewHtml}

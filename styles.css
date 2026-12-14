@@ -421,7 +421,17 @@ td.editable-preview {
     border-style: solid;
 }
 
-/* Hide edit UI during PDF export */
+/* Hide edit UI during PDF export & match exact A4 dimensions */
+.po-document.is-exporting {
+    box-shadow: none !important;
+    width: 210mm !important;
+    min-width: 210mm !important;
+    max-width: 210mm !important;
+    min-height: 275mm !important;
+    margin: 0 !important;
+    padding: 8mm 10mm !important;
+}
+
 .po-document.is-exporting .no-print,
 .po-document.is-exporting .btn-preview-del-row,
 .po-document.is-exporting .media-edit-hint {
