@@ -27,6 +27,7 @@
                 </div>
             </div>
             <div class="header-actions">
+                <button type="button" class="btn btn-secondary" id="btnLoadFragrancePo"><i class="fa-solid fa-layer-group"></i> Fragrance PO</button>
                 <button type="button" class="btn btn-secondary" id="btnSampleData"><i class="fa-solid fa-wand-magic-sparkles"></i> Load Sample PO</button>
                 <button type="button" class="btn btn-outline" id="btnReset"><i class="fa-solid fa-rotate-left"></i> Reset Form</button>
                 <button type="button" class="btn btn-primary" id="btnDownloadPdf"><i class="fa-solid fa-file-pdf"></i> Download PDF</button>
@@ -136,7 +137,10 @@
                     <div class="card">
                         <div class="card-header flex-between">
                             <h2><i class="fa-solid fa-boxes-packing"></i> Goods & Services</h2>
-                            <button type="button" class="btn btn-small btn-primary" id="btnAddRow"><i class="fa-solid fa-plus"></i> Add Line Item</button>
+                            <div style="display: flex; gap: 0.4rem;">
+                                <button type="button" class="btn btn-small btn-secondary" id="btnAddHeading"><i class="fa-solid fa-heading"></i> Add Heading</button>
+                                <button type="button" class="btn btn-small btn-primary" id="btnAddRow"><i class="fa-solid fa-plus"></i> Add Line Item</button>
+                            </div>
                         </div>
                         <div class="card-body">
                             <div class="table-responsive">
@@ -294,6 +298,7 @@
                                         <tr class="preview-add-row-tr no-print">
                                             <td colspan="6" style="border-top: none; border-bottom: none; padding: 4px 8px; text-align: left;">
                                                 <button type="button" class="btn-preview-add-row" id="btnPreviewAddRow"><i class="fa-solid fa-plus"></i> Add Line Item</button>
+                                                <button type="button" class="btn-preview-add-row" id="btnPreviewAddHeading" style="margin-left: 6px; background: #f1f5f9; color: #334155; border-color: #94a3b8;"><i class="fa-solid fa-heading"></i> Add Heading</button>
                                             </td>
                                         </tr>
                                         <tr class="total-row-line">

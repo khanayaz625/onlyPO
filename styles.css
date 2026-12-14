@@ -421,6 +421,52 @@ td.editable-preview {
     border-style: solid;
 }
 
+/* Section Heading Rows (Form & Preview) */
+.form-heading-row td {
+    background-color: rgba(56, 189, 248, 0.08);
+    border-top: 1px solid rgba(56, 189, 248, 0.25);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.form-heading-row input {
+    font-weight: 700;
+    color: #38bdf8;
+}
+
+.preview-heading-row td {
+    background-color: #f1f5f9 !important;
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-top: var(--doc-thin-border) !important;
+    border-bottom: var(--doc-thin-border) !important;
+    padding: 5px 8px !important;
+}
+
+.preview-heading-row .btn-preview-del-row {
+    display: none;
+    position: absolute;
+    right: -22px;
+    top: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    z-index: 5;
+}
+
+.preview-heading-row:hover .btn-preview-del-row {
+    display: inline-flex;
+}
+
 /* Hide edit UI during PDF export & match exact A4 dimensions */
 .po-document.is-exporting {
     box-shadow: none !important;
@@ -428,6 +474,7 @@ td.editable-preview {
     min-width: 210mm !important;
     max-width: 210mm !important;
     min-height: 275mm !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 8mm 10mm !important;
 }
@@ -770,21 +817,21 @@ input[type="file"]::file-selector-button {
     margin-top: 10px;
 }
 
-/* PRINT MEDIA OVERRIDES - Fits exactly on 1 single A4 page */
+/* PRINT MEDIA OVERRIDES - Supports 1 or multiple A4 pages cleanly */
 @page {
     size: A4 portrait;
-    margin: 0mm;
+    margin: 8mm 10mm;
 }
 
 @media print {
     html, body {
         width: 210mm;
-        height: 297mm;
+        height: auto !important;
         background: white !important;
         color: black !important;
         margin: 0 !important;
         padding: 0 !important;
-        overflow: hidden;
+        overflow: visible !important;
     }
     .no-print, header, .form-section, .preview-toolbar, .btn-preview-del-row, .media-edit-hint { 
         display: none !important; 
@@ -810,12 +857,18 @@ input[type="file"]::file-selector-button {
     }
     .po-document { 
         box-shadow: none !important; 
-        width: 210mm !important; 
-        height: 275mm !important;
-        padding: 10mm 12mm !important; 
+        width: 100% !important;
+        min-height: auto !important;
+        height: auto !important;
+        padding: 0 !important; 
         box-sizing: border-box !important;
-        page-break-after: avoid !important;
-        page-break-inside: avoid !important;
+    }
+    .gst-table thead {
+        display: table-header-group;
+    }
+    .gst-table tr, .words-row, .terms-row, .company-footer-row {
+        page-break-inside: avoid;
+        break-inside: avoid;
     }
 }
 

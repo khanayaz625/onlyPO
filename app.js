@@ -11,12 +11,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const itemsTableBody = document.getElementById('itemsTableBody');
     const previewItemsBody = document.getElementById('previewItemsBody');
     const btnAddRow = document.getElementById('btnAddRow');
+    const btnAddHeading = document.getElementById('btnAddHeading');
     const btnGenRef = document.getElementById('btnGenRef');
+    const btnLoadFragrancePo = document.getElementById('btnLoadFragrancePo');
     const btnSampleData = document.getElementById('btnSampleData');
     const btnReset = document.getElementById('btnReset');
     const btnDownloadPdf = document.getElementById('btnDownloadPdf');
     const btnPrint = document.getElementById('btnPrint');
     const btnPreviewAddRow = document.getElementById('btnPreviewAddRow');
+    const btnPreviewAddHeading = document.getElementById('btnPreviewAddHeading');
 
     let amountWordsManuallyEdited = false;
 
@@ -49,8 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bindFormInputs();
         bindPreviewEdits();
         bindMediaClickToUpload();
-        renderItems('both');
-        updatePreview();
+        loadFragrancePoData();
     }
 
     function generateRefNumber() {
@@ -190,34 +192,53 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let totalQty = 0;
         let totalAmount = 0;
+        let itemNumber = 0;
 
-        lineItems.forEach((item, index) => {
-            totalQty += parseFloat(item.quantity) || 0;
-            const amount = (parseFloat(item.quantity) || 0) * (parseFloat(item.rate) || 0);
-            totalAmount += amount;
+        lineItems.forEach((item) => {
+            if (!item.isHeading) {
+                itemNumber += 1;
+                totalQty += parseFloat(item.quantity) || 0;
+                const amount = (parseFloat(item.quantity) || 0) * (parseFloat(item.rate) || 0);
+                totalAmount += amount;
+            }
 
             if (rebuildEdit) {
                 const trEdit = document.createElement('tr');
-                trEdit.innerHTML = `
-                    <td>
-                        <input type="text" data-item-id="${item.id}" data-key="pkgs" value="${escapeHtml(item.pkgs)}" placeholder="e.g. 5 Cartons" oninput="updateItem(${item.id}, 'pkgs', this.value, 'form')">
-                    </td>
-                    <td>
-                        <input type="text" data-item-id="${item.id}" data-key="description" value="${escapeHtml(item.description)}" placeholder="Description of goods" oninput="updateItem(${item.id}, 'description', this.value, 'form')">
-                    </td>
-                    <td>
-                        <input type="text" data-item-id="${item.id}" data-key="hsn" value="${escapeHtml(item.hsn)}" placeholder="4817" oninput="updateItem(${item.id}, 'hsn', this.value, 'form')">
-                    </td>
-                    <td>
-                        <input type="text" data-item-id="${item.id}" data-key="quantity" value="${escapeHtml(item.quantity)}" oninput="updateItem(${item.id}, 'quantity', this.value, 'form')">
-                    </td>
-                    <td>
-                        <input type="text" data-item-id="${item.id}" data-key="rate" value="${escapeHtml(item.rate)}" oninput="updateItem(${item.id}, 'rate', this.value, 'form')">
-                    </td>
-                    <td>
-                        <button type="button" class="btn btn-small btn-danger" onclick="deleteItem(${item.id})"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                `;
+                if (item.isHeading) {
+                    trEdit.className = 'form-heading-row';
+                    trEdit.innerHTML = `
+                        <td>
+                            <input type="text" data-item-id="${item.id}" data-key="pkgs" value="${escapeHtml(item.pkgs)}" placeholder="Tag / Country" oninput="updateItem(${item.id}, 'pkgs', this.value, 'form')">
+                        </td>
+                        <td colspan="4">
+                            <input type="text" data-item-id="${item.id}" data-key="description" value="${escapeHtml(item.description)}" placeholder="Section Heading (e.g. 11:11 MAKE A WISH)" oninput="updateItem(${item.id}, 'description', this.value, 'form')">
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-small btn-danger" onclick="deleteItem(${item.id})"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    `;
+                } else {
+                    trEdit.innerHTML = `
+                        <td>
+                            <input type="text" data-item-id="${item.id}" data-key="pkgs" value="${escapeHtml(item.pkgs)}" placeholder="e.g. 20 Sticks / 8&quot;" oninput="updateItem(${item.id}, 'pkgs', this.value, 'form')">
+                        </td>
+                        <td>
+                            <input type="text" data-item-id="${item.id}" data-key="description" value="${escapeHtml(item.description)}" placeholder="Description of goods" oninput="updateItem(${item.id}, 'description', this.value, 'form')">
+                        </td>
+                        <td>
+                            <input type="text" data-item-id="${item.id}" data-key="hsn" value="${escapeHtml(item.hsn)}" placeholder="HSN/SAC" oninput="updateItem(${item.id}, 'hsn', this.value, 'form')">
+                        </td>
+                        <td>
+                            <input type="text" data-item-id="${item.id}" data-key="quantity" value="${escapeHtml(item.quantity)}" oninput="updateItem(${item.id}, 'quantity', this.value, 'form')">
+                        </td>
+                        <td>
+                            <input type="text" data-item-id="${item.id}" data-key="rate" value="${escapeHtml(item.rate)}" oninput="updateItem(${item.id}, 'rate', this.value, 'form')">
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-small btn-danger" onclick="deleteItem(${item.id})"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    `;
+                }
                 itemsTableBody.appendChild(trEdit);
             } else if (source === 'preview') {
                 // Sync updated values back into existing form inputs without losing focus
@@ -231,15 +252,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (rebuildPreview) {
                 const trPreview = document.createElement('tr');
-                trPreview.className = 'preview-item-row';
-                trPreview.innerHTML = `
-                    <td class="text-center" style="border-bottom: none;">${index + 1}</td>
-                    <td class="editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="pkgs" data-placeholder="Pkgs">${escapeHtml(item.pkgs || '')}</td>
-                    <td class="editable-preview" style="border-bottom: none; font-weight: bold;" contenteditable="true" data-item-id="${item.id}" data-key="description" data-placeholder="Description of goods">${escapeHtml(item.description || '')}</td>
-                    <td class="text-center editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="hsn" data-placeholder="HSN">${escapeHtml(item.hsn || '')}</td>
-                    <td class="text-center editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="quantity" data-placeholder="0">${escapeHtml(String(item.quantity ?? ''))}</td>
-                    <td class="text-center editable-preview" style="border-bottom: none; position: relative;" contenteditable="true" data-item-id="${item.id}" data-key="rate" data-placeholder="0">${escapeHtml(String(item.rate ?? ''))}<button type="button" class="btn-preview-del-row no-print" contenteditable="false" title="Remove row" onclick="deleteItem(${item.id})"><i class="fa-solid fa-xmark"></i></button></td>
-                `;
+                if (item.isHeading) {
+                    trPreview.className = 'preview-heading-row';
+                    trPreview.innerHTML = `
+                        <td class="text-center"></td>
+                        <td class="text-center editable-preview" contenteditable="true" data-item-id="${item.id}" data-key="pkgs" data-placeholder="Country">${escapeHtml(item.pkgs || '')}</td>
+                        <td class="editable-preview" contenteditable="true" data-item-id="${item.id}" data-key="description" data-placeholder="Section Heading">${escapeHtml(item.description || '')}</td>
+                        <td class="text-center"></td>
+                        <td class="text-center"></td>
+                        <td class="text-center" style="position: relative;"><button type="button" class="btn-preview-del-row no-print" contenteditable="false" title="Remove heading" onclick="deleteItem(${item.id})"><i class="fa-solid fa-xmark"></i></button></td>
+                    `;
+                } else {
+                    trPreview.className = 'preview-item-row';
+                    trPreview.innerHTML = `
+                        <td class="text-center" style="border-bottom: none;">${itemNumber}</td>
+                        <td class="editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="pkgs" data-placeholder="Pkgs">${escapeHtml(item.pkgs || '')}</td>
+                        <td class="editable-preview" style="border-bottom: none; font-weight: bold;" contenteditable="true" data-item-id="${item.id}" data-key="description" data-placeholder="Description of goods">${escapeHtml(item.description || '')}</td>
+                        <td class="text-center editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="hsn" data-placeholder="HSN">${escapeHtml(item.hsn || '')}</td>
+                        <td class="text-center editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="quantity" data-placeholder="0">${escapeHtml(String(item.quantity ?? ''))}</td>
+                        <td class="text-center editable-preview" style="border-bottom: none; position: relative;" contenteditable="true" data-item-id="${item.id}" data-key="rate" data-placeholder="0">${escapeHtml(String(item.rate ?? ''))}<button type="button" class="btn-preview-del-row no-print" contenteditable="false" title="Remove row" onclick="deleteItem(${item.id})"><i class="fa-solid fa-xmark"></i></button></td>
+                    `;
+                }
 
                 trPreview.querySelectorAll('.editable-preview[data-item-id]').forEach(cell => {
                     const key = cell.dataset.key;
@@ -250,7 +283,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     });
                     cell.addEventListener('input', () => {
-                        // Exclude button text when reading rate cell
                         let val = '';
                         cell.childNodes.forEach(node => {
                             if (node.nodeType === Node.TEXT_NODE) {
@@ -304,6 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const newId = Date.now();
         lineItems.push({
             id: newId,
+            isHeading: false,
             pkgs: '',
             description: '',
             hsn: '',
@@ -317,9 +350,33 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function addNewHeading(focusPreview = false) {
+        const newId = Date.now();
+        lineItems.push({
+            id: newId,
+            isHeading: true,
+            pkgs: '',
+            description: 'NEW SECTION HEADING',
+            hsn: '',
+            quantity: 0,
+            rate: 0
+        });
+        renderItems('both');
+        if (focusPreview) {
+            const descCell = previewItemsBody.querySelector(`td[data-item-id="${newId}"][data-key="description"]`);
+            if (descCell) descCell.focus();
+        }
+    }
+
     btnAddRow.addEventListener('click', () => addNewLineItem(false));
+    if (btnAddHeading) {
+        btnAddHeading.addEventListener('click', () => addNewHeading(false));
+    }
     if (btnPreviewAddRow) {
         btnPreviewAddRow.addEventListener('click', () => addNewLineItem(true));
+    }
+    if (btnPreviewAddHeading) {
+        btnPreviewAddHeading.addEventListener('click', () => addNewHeading(true));
     }
 
     btnGenRef.addEventListener('click', generateRefNumber);
@@ -457,6 +514,72 @@ document.addEventListener('DOMContentLoaded', () => {
         return inWords(num);
     }
 
+    function loadFragrancePoData() {
+        document.getElementById('refNo').value = '1226-01,02 & 5';
+        if (!document.getElementById('poDate').value) {
+            document.getElementById('poDate').value = new Date().toISOString().split('T')[0];
+        }
+        document.getElementById('poSubject').value = 'Order for Supply of Incense Sticks (Fragrances)';
+        document.getElementById('buyerOrderNo').value = 'PO No. 1226';
+        document.getElementById('buyerOrderDate').value = '';
+        document.getElementById('supplierName').value = 'Mohini Enterprises';
+        document.getElementById('supplierAddress').value = 'Shahpur- Mubarakpur - Ladawali, Kokarpur, Moradabad\n244504(U.P.)';
+        document.getElementById('supplierGstin').value = '09ALGPP0253R1ZJ';
+        document.getElementById('supplierMobile').value = '7078663938/8194073656';
+
+        document.getElementById('companyName').value = 'HELP US GREEN LLP';
+        document.getElementById('companyAddress').value = 'C-8/3SITE-1 Industrial Area Panki, Kanpur- 208022 Uttar Pradesh -India';
+        document.getElementById('companyGstin').value = '09AAMFH5783P1ZC';
+        document.getElementById('companyEmail').value = 'hello@helpusgreen.com';
+
+        document.getElementById('amountWords').value = '';
+        amountWordsManuallyEdited = false;
+
+        document.getElementById('signatoryName').value = 'Karan Rastogi';
+        document.getElementById('signatoryTitle').value = 'Partner';
+
+        const p = '20 Sticks / Size 8';
+        let idSeq = 100;
+        lineItems = [
+            { id: idSeq++, isHeading: true, pkgs: 'INDIA', description: 'FRAGRANCE NAME', hsn: '', quantity: '', rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'ROSE PETAL & LVY', hsn: '', quantity: 500, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'MAGNOLIA SANTAL', hsn: '', quantity: 500, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'NEROLI & GRAPEFRUIT', hsn: '', quantity: 500, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'OUD BOUQUET', hsn: '', quantity: 500, rate: '' },
+
+            { id: idSeq++, isHeading: true, pkgs: 'INDIA', description: '11:11 MAKE A WISH', hsn: '', quantity: '', rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'ABUNDANCE (RICH VANILLA AMBER)', hsn: '', quantity: 500, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'STRENGTH (LEATHER OUD)', hsn: '', quantity: 500, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'CONFIDENCE (FRANKINCENSE & BERGAMOT)', hsn: '', quantity: 500, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'GOOD HEALTH (EUCALYPTUS WHITESAGE)', hsn: '', quantity: 500, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'PEACE (LAVENDER CHAMOMILE)', hsn: '', quantity: 500, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'HAPPINESS (PEACH & BERRIES)', hsn: '', quantity: 500, rate: '' },
+
+            { id: idSeq++, isHeading: true, pkgs: 'USA', description: 'BEACH PLEASE', hsn: '', quantity: '', rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'ORANGE ZEST-TINI', hsn: '', quantity: 2000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'MEDITERRANEAB FIG', hsn: '', quantity: 2000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'BLUE OUD', hsn: '', quantity: 2000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'COCONUT PARADISE', hsn: '', quantity: 2000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'AQUA CREST', hsn: '', quantity: 2000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'MAHOGANY DRIFTWOOD', hsn: '', quantity: 2000, rate: '' },
+
+            { id: idSeq++, isHeading: true, pkgs: 'USA', description: 'SMELL LIKE SUMMER', hsn: '', quantity: '', rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'SEA BREEZE', hsn: '', quantity: 1000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'ROSEMARY & PATCHOULI', hsn: '', quantity: 1000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'COCONUT COVE', hsn: '', quantity: 1000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'LEMON VERBENA', hsn: '', quantity: 1000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'ROSE PLUM', hsn: '', quantity: 1000, rate: '' },
+            { id: idSeq++, isHeading: false, pkgs: p, description: 'CRANBERRY OASIS', hsn: '', quantity: 1000, rate: '' }
+        ];
+
+        renderItems('both');
+        updatePreview();
+    }
+
+    if (btnLoadFragrancePo) {
+        btnLoadFragrancePo.addEventListener('click', loadFragrancePoData);
+    }
+
     // Load exact sample data matching user reference PDF PO 4.pdf
     btnSampleData.addEventListener('click', () => {
         document.getElementById('refNo').value = 'PO/ME/26-27/014';
@@ -521,7 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 scrollX: 0,
                 backgroundColor: '#ffffff'
             },
-            pagebreak: { mode: ['avoid-all'] },
+            pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.words-row', '.terms-row', '.company-footer-row'] },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
 
@@ -595,20 +718,36 @@ document.addEventListener('DOMContentLoaded', () => {
         const signatoryName = escapeHtml(getPreviewText('previewSignatoryName'));
         const signatoryTitle = escapeHtml(getPreviewText('previewSignatoryTitle'));
 
-        const itemRowsHtml = lineItems.map((item, idx) => `
-            <tr>
-                <td style="border-right:1px solid #000; padding:5px 4px; text-align:center; vertical-align:top; font-size:13.5px;">${idx + 1}</td>
-                <td style="border-right:1px solid #000; padding:5px 6px; vertical-align:top; font-size:13.5px;">${escapeHtml(item.pkgs || '')}</td>
-                <td style="border-right:1px solid #000; padding:5px 6px; vertical-align:top; font-size:13.5px;"><strong>${escapeHtml(item.description || '')}</strong></td>
-                <td style="border-right:1px solid #000; padding:5px 4px; text-align:center; vertical-align:top; font-size:13.5px;">${escapeHtml(item.hsn || '')}</td>
-                <td style="border-right:1px solid #000; padding:5px 4px; text-align:center; vertical-align:top; font-size:13.5px;">${escapeHtml(String(item.quantity ?? ''))}</td>
-                <td style="padding:5px 4px; text-align:center; vertical-align:top; font-size:13.5px;">${escapeHtml(String(item.rate ?? ''))}</td>
-            </tr>
-        `).join('');
+        let docItemNum = 0;
+        const itemRowsHtml = lineItems.map((item) => {
+            if (item.isHeading) {
+                return `
+                    <tr style="background-color:#f1f5f9; page-break-inside:avoid;">
+                        <td style="border-top:1px solid #000; border-bottom:1px solid #000; border-right:1px solid #000; padding:5px 4px; background:#f1f5f9;"></td>
+                        <td style="border-top:1px solid #000; border-bottom:1px solid #000; border-right:1px solid #000; padding:5px 6px; text-align:center; font-weight:bold; font-size:12.5px; background:#f1f5f9;">${escapeHtml(item.pkgs || '')}</td>
+                        <td style="border-top:1px solid #000; border-bottom:1px solid #000; border-right:1px solid #000; padding:5px 6px; font-weight:bold; font-size:12.5px; text-transform:uppercase; background:#f1f5f9;">${escapeHtml(item.description || '')}</td>
+                        <td style="border-top:1px solid #000; border-bottom:1px solid #000; border-right:1px solid #000; padding:5px 4px; background:#f1f5f9;"></td>
+                        <td style="border-top:1px solid #000; border-bottom:1px solid #000; border-right:1px solid #000; padding:5px 4px; background:#f1f5f9;"></td>
+                        <td style="border-top:1px solid #000; border-bottom:1px solid #000; padding:5px 4px; background:#f1f5f9;"></td>
+                    </tr>
+                `;
+            }
+            docItemNum += 1;
+            return `
+                <tr style="page-break-inside:avoid;">
+                    <td style="border-right:1px solid #000; padding:4px 4px; text-align:center; vertical-align:top; font-size:13px;">${docItemNum}</td>
+                    <td style="border-right:1px solid #000; padding:4px 6px; vertical-align:top; font-size:13px;">${escapeHtml(item.pkgs || '')}</td>
+                    <td style="border-right:1px solid #000; padding:4px 6px; vertical-align:top; font-size:13px;"><strong>${escapeHtml(item.description || '')}</strong></td>
+                    <td style="border-right:1px solid #000; padding:4px 4px; text-align:center; vertical-align:top; font-size:13px;">${escapeHtml(item.hsn || '')}</td>
+                    <td style="border-right:1px solid #000; padding:4px 4px; text-align:center; vertical-align:top; font-size:13px;">${escapeHtml(String(item.quantity ?? ''))}</td>
+                    <td style="padding:4px 4px; text-align:center; vertical-align:top; font-size:13px;">${escapeHtml(String(item.rate ?? ''))}</td>
+                </tr>
+            `;
+        }).join('');
 
-        // Filler row so the items table matches the tall grid box look in the live preview
-        const fillerHeightPx = Math.max(80, 260 - (lineItems.length * 24));
-        const fillerRowHtml = `
+        // Only add tall filler row for short POs so lengthy POs split cleanly across 2 pages
+        const fillerHeightPx = lineItems.length <= 10 ? Math.max(80, 260 - (lineItems.length * 24)) : 0;
+        const fillerRowHtml = fillerHeightPx > 0 ? `
             <tr style="height:${fillerHeightPx}px;">
                 <td style="border-right:1px solid #000; height:${fillerHeightPx}px;">&nbsp;</td>
                 <td style="border-right:1px solid #000;">&nbsp;</td>
@@ -617,7 +756,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td style="border-right:1px solid #000;">&nbsp;</td>
                 <td>&nbsp;</td>
             </tr>
-        `;
+        ` : '';
 
         const logoHtml = logoDataUrl
             ? `<div style="margin-bottom:6px;"><img src="${logoDataUrl}" alt="Company Logo" style="max-height:55px; max-width:180px;" /></div>`
