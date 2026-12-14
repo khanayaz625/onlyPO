@@ -16,6 +16,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnReset = document.getElementById('btnReset');
     const btnDownloadPdf = document.getElementById('btnDownloadPdf');
     const btnPrint = document.getElementById('btnPrint');
+    const btnPreviewAddRow = document.getElementById('btnPreviewAddRow');
+
+    let amountWordsManuallyEdited = false;
 
     // Field mapping from input IDs to live preview IDs
     const fieldMap = {
@@ -45,7 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         bindFormInputs();
         bindPreviewEdits();
-        renderItems();
+        bindMediaClickToUpload();
+        renderItems('both');
         updatePreview();
     }
 
@@ -56,33 +60,133 @@ document.addEventListener('DOMContentLoaded', () => {
         updatePreview();
     }
 
+    function parseFlexibleDate(text) {
+        const trimmed = (text || '').trim();
+        if (!trimmed || trimmed === '-') return '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+
+        const months = {
+            jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+            jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+        };
+        // Match DD-MMM-YYYY or DD MMM YYYY
+        const m1 = trimmed.match(/^(\d{1,2})[-\s/]([a-zA-Z]{3,9})[-\s/](\d{4})$/);
+        if (m1) {
+            const mon = months[m1[2].slice(0, 3).toLowerCase()];
+            if (mon) {
+                return `${m1[3]}-${mon}-${m1[1].padStart(2, '0')}`;
+            }
+        }
+        // Match DD/MM/YYYY or DD-MM-YYYY
+        const m2 = trimmed.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+        if (m2) {
+            return `${m2[3]}-${m2[2].padStart(2, '0')}-${m2[1].padStart(2, '0')}`;
+        }
+        return null;
+    }
+
     function bindFormInputs() {
         const inputs = document.querySelectorAll('#poForm input, #poForm textarea');
         inputs.forEach(input => {
-            input.addEventListener('input', updatePreview);
-            input.addEventListener('change', updatePreview);
+            const handler = () => {
+                if (input.id === 'amountWords') {
+                    amountWordsManuallyEdited = input.value.trim().length > 0;
+                }
+                updatePreview();
+            };
+            input.addEventListener('input', handler);
+            input.addEventListener('change', handler);
         });
     }
 
     function bindPreviewEdits() {
-        const previewElems = document.querySelectorAll('.editable-preview');
+        const previewElems = document.querySelectorAll('.editable-preview[data-input-id]');
         previewElems.forEach(elem => {
             const inputId = elem.dataset.inputId;
             if (!inputId) return;
+
+            elem.addEventListener('focus', () => {
+                if (elem.textContent.trim() === '-') {
+                    elem.textContent = '';
+                }
+            });
+
+            elem.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && elem.dataset.multiline !== 'true') {
+                    e.preventDefault();
+                    elem.blur();
+                }
+            });
+
             elem.addEventListener('input', () => {
                 const input = document.getElementById(inputId);
-                if (input) {
-                    input.value = elem.innerText;
+                if (!input) return;
+
+                const rawText = elem.dataset.multiline === 'true'
+                    ? elem.innerText.replace(/\r\n/g, '\n')
+                    : elem.innerText.replace(/\n/g, ' ');
+
+                if (inputId === 'amountWords') {
+                    amountWordsManuallyEdited = rawText.trim().length > 0;
                 }
-                updatePreview();
+
+                if (elem.dataset.dateField === 'true') {
+                    const parsed = parseFlexibleDate(rawText);
+                    if (parsed !== null) {
+                        input.value = parsed;
+                    }
+                } else {
+                    input.value = rawText;
+                }
+            });
+
+            elem.addEventListener('blur', () => {
+                const input = document.getElementById(inputId);
+                if (!input) return;
+
+                if (elem.dataset.dateField === 'true') {
+                    const parsed = parseFlexibleDate(elem.innerText);
+                    if (parsed !== null) {
+                        input.value = parsed;
+                        elem.textContent = formatDateForPreview(parsed);
+                    } else if (!elem.innerText.trim()) {
+                        input.value = '';
+                        elem.textContent = '-';
+                    }
+                } else {
+                    const val = elem.dataset.multiline === 'true'
+                        ? elem.innerText.trim()
+                        : elem.innerText.trim();
+                    input.value = val;
+                    if (!val) {
+                        elem.textContent = elem.dataset.placeholder === '-' ? '-' : '';
+                    }
+                }
             });
         });
     }
 
+    function bindMediaClickToUpload() {
+        const logoContainer = document.getElementById('previewLogoContainer');
+        const logoInput = document.getElementById('logoFile');
+        if (logoContainer && logoInput) {
+            logoContainer.addEventListener('click', () => logoInput.click());
+        }
+
+        const sigContainer = document.getElementById('previewSignatureContainer');
+        const sigInput = document.getElementById('signatureFile');
+        if (sigContainer && sigInput) {
+            sigContainer.addEventListener('click', () => sigInput.click());
+        }
+    }
+
     // Render Edit & Preview items
-    function renderItems(rebuildEdit = true) {
+    function renderItems(source = 'both') {
+        const rebuildEdit = source === 'both';
+        const rebuildPreview = source === 'both' || source === 'form';
+
         if (rebuildEdit) itemsTableBody.innerHTML = '';
-        previewItemsBody.innerHTML = '';
+        if (rebuildPreview) previewItemsBody.innerHTML = '';
 
         let totalQty = 0;
         let totalAmount = 0;
@@ -93,63 +197,97 @@ document.addEventListener('DOMContentLoaded', () => {
             totalAmount += amount;
 
             if (rebuildEdit) {
-                // Form Edit Row
                 const trEdit = document.createElement('tr');
                 trEdit.innerHTML = `
                     <td>
-                        <input type="text" value="${escapeHtml(item.pkgs)}" placeholder="e.g. 5 Cartons" oninput="updateItem(${item.id}, 'pkgs', this.value)">
+                        <input type="text" data-item-id="${item.id}" data-key="pkgs" value="${escapeHtml(item.pkgs)}" placeholder="e.g. 5 Cartons" oninput="updateItem(${item.id}, 'pkgs', this.value, 'form')">
                     </td>
                     <td>
-                        <input type="text" value="${escapeHtml(item.description)}" placeholder="Description of goods" oninput="updateItem(${item.id}, 'description', this.value)">
+                        <input type="text" data-item-id="${item.id}" data-key="description" value="${escapeHtml(item.description)}" placeholder="Description of goods" oninput="updateItem(${item.id}, 'description', this.value, 'form')">
                     </td>
                     <td>
-                        <input type="text" value="${escapeHtml(item.hsn)}" placeholder="4817" oninput="updateItem(${item.id}, 'hsn', this.value)">
+                        <input type="text" data-item-id="${item.id}" data-key="hsn" value="${escapeHtml(item.hsn)}" placeholder="4817" oninput="updateItem(${item.id}, 'hsn', this.value, 'form')">
                     </td>
                     <td>
-                        <input type="text" value="${escapeHtml(item.quantity)}" oninput="updateItem(${item.id}, 'quantity', this.value)">
+                        <input type="text" data-item-id="${item.id}" data-key="quantity" value="${escapeHtml(item.quantity)}" oninput="updateItem(${item.id}, 'quantity', this.value, 'form')">
                     </td>
                     <td>
-                        <input type="text" value="${escapeHtml(item.rate)}" oninput="updateItem(${item.id}, 'rate', this.value)">
+                        <input type="text" data-item-id="${item.id}" data-key="rate" value="${escapeHtml(item.rate)}" oninput="updateItem(${item.id}, 'rate', this.value, 'form')">
                     </td>
                     <td>
                         <button type="button" class="btn btn-small btn-danger" onclick="deleteItem(${item.id})"><i class="fa-solid fa-trash"></i></button>
                     </td>
                 `;
                 itemsTableBody.appendChild(trEdit);
+            } else if (source === 'preview') {
+                // Sync updated values back into existing form inputs without losing focus
+                ['pkgs', 'description', 'hsn', 'quantity', 'rate'].forEach(key => {
+                    const formInput = itemsTableBody.querySelector(`input[data-item-id="${item.id}"][data-key="${key}"]`);
+                    if (formInput && document.activeElement !== formInput) {
+                        formInput.value = item[key] !== undefined ? item[key] : '';
+                    }
+                });
             }
 
-            // Preview Row matching reference image
-            const trPreview = document.createElement('tr');
-            trPreview.innerHTML = `
-                <td class="text-center" style="border-bottom: none;">${index + 1}</td>
-                <td style="border-bottom: none;">${escapeHtml(item.pkgs || '')}</td>
-                <td style="border-bottom: none;"><strong>${escapeHtml(item.description || '')}</strong></td>
-                <td class="text-center" style="border-bottom: none;">${escapeHtml(item.hsn || '')}</td>
-                <td class="text-center" style="border-bottom: none;" class="editable-preview" contenteditable="true" onblur="updateItem(${item.id}, 'quantity', this.innerText)">${escapeHtml(String(item.quantity || 0))}</td>
-                <td class="text-center" style="border-bottom: none;" class="editable-preview" contenteditable="true" onblur="updateItem(${item.id}, 'rate', this.innerText)">${escapeHtml(String(item.rate || 0))}</td>
-            `;
-            previewItemsBody.appendChild(trPreview);
+            if (rebuildPreview) {
+                const trPreview = document.createElement('tr');
+                trPreview.className = 'preview-item-row';
+                trPreview.innerHTML = `
+                    <td class="text-center" style="border-bottom: none;">${index + 1}</td>
+                    <td class="editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="pkgs" data-placeholder="Pkgs">${escapeHtml(item.pkgs || '')}</td>
+                    <td class="editable-preview" style="border-bottom: none; font-weight: bold;" contenteditable="true" data-item-id="${item.id}" data-key="description" data-placeholder="Description of goods">${escapeHtml(item.description || '')}</td>
+                    <td class="text-center editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="hsn" data-placeholder="HSN">${escapeHtml(item.hsn || '')}</td>
+                    <td class="text-center editable-preview" style="border-bottom: none;" contenteditable="true" data-item-id="${item.id}" data-key="quantity" data-placeholder="0">${escapeHtml(String(item.quantity ?? ''))}</td>
+                    <td class="text-center editable-preview" style="border-bottom: none; position: relative;" contenteditable="true" data-item-id="${item.id}" data-key="rate" data-placeholder="0">${escapeHtml(String(item.rate ?? ''))}<button type="button" class="btn-preview-del-row no-print" contenteditable="false" title="Remove row" onclick="deleteItem(${item.id})"><i class="fa-solid fa-xmark"></i></button></td>
+                `;
+
+                trPreview.querySelectorAll('.editable-preview[data-item-id]').forEach(cell => {
+                    const key = cell.dataset.key;
+                    cell.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            cell.blur();
+                        }
+                    });
+                    cell.addEventListener('input', () => {
+                        // Exclude button text when reading rate cell
+                        let val = '';
+                        cell.childNodes.forEach(node => {
+                            if (node.nodeType === Node.TEXT_NODE) {
+                                val += node.textContent;
+                            }
+                        });
+                        updateItem(item.id, key, val.trim(), 'preview');
+                    });
+                });
+
+                previewItemsBody.appendChild(trPreview);
+            }
         });
 
         // Update Total Qty badge
         document.getElementById('previewTotalQty').textContent = totalQty;
 
-        // Auto-calculate Amount in Words if totalAmount > 0 and field is empty or matching default
-        if (totalAmount > 0) {
+        // Auto-calculate Amount in Words if not manually overridden
+        if (totalAmount > 0 && !amountWordsManuallyEdited) {
             const words = numberToWords(totalAmount);
-            const currentWords = document.getElementById('amountWords').value;
-            if (!currentWords || currentWords.includes('Ten Thousand Five Hundred')) {
-                document.getElementById('amountWords').value = `${words} E.&O.E`;
-                document.getElementById('previewAmountWords').textContent = `${words} E.&O.E`;
+            const formattedWords = `${words} E.&O.E`;
+            const amountWordsInput = document.getElementById('amountWords');
+            const previewAmountWords = document.getElementById('previewAmountWords');
+            if (amountWordsInput && document.activeElement !== amountWordsInput) {
+                amountWordsInput.value = formattedWords;
+            }
+            if (previewAmountWords && document.activeElement !== previewAmountWords) {
+                previewAmountWords.textContent = formattedWords;
             }
         }
     }
 
-    window.updateItem = function(id, key, val) {
+    window.updateItem = function(id, key, val, source = 'form') {
         const item = lineItems.find(i => i.id === id);
         if (item) {
             item[key] = val;
-            renderItems(false);
+            renderItems(source);
         }
     };
 
@@ -159,55 +297,32 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         lineItems = lineItems.filter(i => i.id !== id);
-        renderItems();
+        renderItems('both');
     };
 
-    btnAddRow.addEventListener('click', () => {
+    function addNewLineItem(focusPreview = false) {
+        const newId = Date.now();
         lineItems.push({
-            id: Date.now(),
+            id: newId,
             pkgs: '',
             description: '',
             hsn: '',
             quantity: 0,
             rate: 0
         });
-        renderItems();
-    });
+        renderItems('both');
+        if (focusPreview) {
+            const descCell = previewItemsBody.querySelector(`td[data-item-id="${newId}"][data-key="description"]`);
+            if (descCell) descCell.focus();
+        }
+    }
+
+    btnAddRow.addEventListener('click', () => addNewLineItem(false));
+    if (btnPreviewAddRow) {
+        btnPreviewAddRow.addEventListener('click', () => addNewLineItem(true));
+    }
 
     btnGenRef.addEventListener('click', generateRefNumber);
-
-    btnSampleData.addEventListener('click', () => {
-        // Load sample data into lineItems
-        lineItems = [
-            { id: Date.now(), pkgs: '', description: '3049 Mini Deepak Frills', hsn: '4817', quantity: 1000, rate: 10.50 }
-        ];
-
-        // Load sample data into form fields
-        const sampleData = {
-            refNo: 'PO/ME/26-27/014',
-            buyerOrderNo: 'ORD-2026-99',
-            poSubject: 'Order for Supply of Paper Jharokha',
-            supplierName: 'Mohini Enterprises',
-            supplierAddress: 'Shahpur- Mubarakpur - Ladawali, Kokarpur, Moradabad\n244504 (U.P.)',
-            supplierGstin: '09ALGPP0253R1ZJ',
-            supplierMobile: '7078663938 / 8194073656',
-            companyName: 'FOR HELP US GREEN LLP',
-            companyAddress: 'C-8/3 SITE-1 Industrial Area Panki, Kanpur- 208022 Uttar Pradesh -India',
-            companyGstin: '09AAMFH5783P1ZC',
-            companyEmail: 'hello@helpusgreen.com',
-            amountWords: 'Ten Thousand Five Hundred E.&O.E',
-            paymentTerms: '100% Advance / Net 15 Days',
-            otherRef: 'Delivery at Kanpur Warehouse'
-        };
-
-        for (const [key, value] of Object.entries(sampleData)) {
-            const input = document.getElementById(key);
-            if (input) input.value = value;
-        }
-
-        renderItems();
-        updatePreview();
-    });
 
     function formatDateForPreview(val) {
         if (!val) return '-';
@@ -360,6 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('companyEmail').value = 'hello@helpusgreen.com';
 
         document.getElementById('amountWords').value = 'Ten Thousand Five Hundred E.&O.E';
+        amountWordsManuallyEdited = false;
 
         document.getElementById('signatoryName').value = 'Karan Rastogi';
         document.getElementById('signatoryTitle').value = 'Partner';
@@ -368,17 +484,18 @@ document.addEventListener('DOMContentLoaded', () => {
             { id: 1, pkgs: '', description: '3049 Mini Deepak Frills', hsn: '4817', quantity: 1000, rate: 10.50 }
         ];
 
-        renderItems();
+        renderItems('both');
         updatePreview();
     });
 
     btnReset.addEventListener('click', () => {
         if (confirm('Are you sure you want to reset all fields?')) {
             document.getElementById('poForm').reset();
+            amountWordsManuallyEdited = false;
             lineItems = [
                 { id: Date.now(), pkgs: '', description: '', hsn: '', quantity: 0, rate: 0 }
             ];
-            renderItems();
+            renderItems('both');
             updatePreview();
         }
     });
@@ -407,13 +524,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         btnDownloadPdf.disabled = true;
         btnDownloadPdf.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating PDF...';
+        element.classList.add('is-exporting');
 
         // Use html2pdf to generate a single-page PDF matching the preview layout
         html2pdf().set(opt).from(element).save().then(() => {
+            element.classList.remove('is-exporting');
             btnDownloadPdf.disabled = false;
             btnDownloadPdf.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Download PDF';
         }).catch(err => {
             console.error('PDF Generation error:', err);
+            element.classList.remove('is-exporting');
             btnDownloadPdf.disabled = false;
             btnDownloadPdf.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Download PDF';
             alert('PDF generation failed. Please check console.');
@@ -422,10 +542,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnDownloadDoc = document.getElementById('btnDownloadDoc');
 
+    function getCleanDocumentHtmlForExport() {
+        const clone = document.getElementById('poDocument').cloneNode(true);
+        clone.querySelectorAll('.no-print').forEach(el => el.remove());
+        clone.querySelectorAll('[contenteditable]').forEach(el => {
+            el.removeAttribute('contenteditable');
+            el.removeAttribute('data-input-id');
+            el.removeAttribute('data-item-id');
+            el.removeAttribute('data-key');
+            el.removeAttribute('data-placeholder');
+            el.removeAttribute('data-multiline');
+            el.removeAttribute('data-date-field');
+            el.classList.remove('editable-preview', 'editable-media');
+        });
+        return clone.outerHTML;
+    }
+
     btnDownloadDoc.addEventListener('click', () => {
         const refNo = (document.getElementById('refNo').value || 'PurchaseOrder').replace(/[\\/\\:]/g, '_');
-        // Capture the live preview HTML directly to ensure DOC matches preview on a single page
-        const previewHtml = document.getElementById('poDocument').outerHTML;
+        // Capture clean live preview HTML without edit controls
+        const previewHtml = getCleanDocumentHtmlForExport();
         // Wrap the preview HTML in Word-compatible container with proper page settings
         const wordDocHtml = `
             <html xmlns:o='urn:schemas-microsoft-com:office:office' 

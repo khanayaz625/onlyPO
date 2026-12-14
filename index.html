@@ -186,7 +186,14 @@
                                 <h2><i class="fa-solid fa-signature"></i> Signatory Details</h2>
                             </div>
                             <div class="card-body">
-
+                                <div class="form-group">
+                                    <label for="signatoryName">Signatory Name</label>
+                                    <input type="text" id="signatoryName" placeholder="Karan Rastogi" value="Karan Rastogi">
+                                </div>
+                                <div class="form-group">
+                                    <label for="signatoryTitle">Designation / Title</label>
+                                    <input type="text" id="signatoryTitle" placeholder="Partner" value="Partner">
+                                </div>
                                 <div class="form-group">
                                     <label for="signatureFile">Upload Signature Image (Optional)</label>
                                     <div class="input-with-btn">
@@ -204,7 +211,7 @@
             <!-- Right Side: Real-time Exact Template Preview -->
             <section class="preview-section">
                 <div class="preview-toolbar no-print">
-                    <span class="preview-title"><i class="fa-regular fa-eye"></i> Live Document Preview</span>
+                    <span class="preview-title"><i class="fa-regular fa-eye"></i> Live Document Preview <span class="preview-badge-editable"><i class="fa-solid fa-pen-to-square"></i> Click any field to edit</span></span>
                     <span class="preview-hint">Matches official GST Purchase Order format</span>
                 </div>
 
@@ -214,8 +221,9 @@
                         
                         <!-- Top Center Logo & Title Header -->
                         <div class="po-top-header text-center">
-                            <div id="previewLogoContainer" class="logo-preview-box" style="margin-bottom: 6px;">
+                            <div id="previewLogoContainer" class="logo-preview-box editable-media" title="Click to change company logo" style="margin-bottom: 6px;">
                                 <img id="previewLogoImg" src="logo.png" alt="Company Logo" style="max-height: 60px; max-width: 200px; object-fit: contain;">
+                                <span class="media-edit-hint no-print"><i class="fa-solid fa-camera"></i> Change Logo</span>
                             </div>
                             <h1 class="po-heading-title">PURCHASE ORDER</h1>
                         </div>
@@ -228,10 +236,10 @@
                                 <!-- Left Column: Supplier Bill From -->
                                 <div class="grid-cell cell-supplier">
                                     <div class="cell-label">Supplier (Bill from)</div>
-                                    <div class="supplier-title" id="previewSupplierName">Mohini Enterprises</div>
-                                    <div class="supplier-text" id="previewSupplierAddress">Shahpur- Mubarakpur - Ladawali, Kokarpur, Moradabad<br>244504 (U.P.)</div>
-                                    <div class="supplier-gstin">GSTIN : <span id="previewSupplierGstin">09ALGPP0253R1ZJ</span></div>
-                                    <div class="supplier-mob">Mob:<span id="previewSupplierMobile">7078663938/8194073656</span></div>
+                                    <div class="supplier-title editable-preview" id="previewSupplierName" contenteditable="true" data-input-id="supplierName" data-placeholder="Supplier Name">Mohini Enterprises</div>
+                                    <div class="supplier-text editable-preview" id="previewSupplierAddress" contenteditable="true" data-input-id="supplierAddress" data-multiline="true" data-placeholder="Supplier Address & Pincode">Shahpur- Mubarakpur - Ladawali, Kokarpur, Moradabad&#10;244504 (U.P.)</div>
+                                    <div class="supplier-gstin">GSTIN : <span id="previewSupplierGstin" class="editable-preview" contenteditable="true" data-input-id="supplierGstin" data-placeholder="GSTIN">09ALGPP0253R1ZJ</span></div>
+                                    <div class="supplier-mob">Mob:<span id="previewSupplierMobile" class="editable-preview" contenteditable="true" data-input-id="supplierMobile" data-placeholder="Mobile">7078663938/8194073656</span></div>
                                 </div>
 
                                 <!-- Right Column: Reference & Order Meta sub-grid -->
@@ -239,21 +247,21 @@
                                     <div class="meta-sub-row border-bottom">
                                         <div class="meta-sub-cell border-right">
                                             <div class="cell-label-inline">Ref:</div>
-                                            <div class="cell-val-inline" id="previewRefNo">PO/ME/26-27/014</div>
+                                            <div class="cell-val-inline editable-preview" id="previewRefNo" contenteditable="true" data-input-id="refNo" data-placeholder="PO/ME/26-27/014">PO/ME/26-27/014</div>
                                         </div>
                                         <div class="meta-sub-cell">
                                             <div class="cell-label-inline">Dated:</div>
-                                            <div class="cell-val-inline" id="previewPoDate">13-AUG-2026</div>
+                                            <div class="cell-val-inline editable-preview" id="previewPoDate" contenteditable="true" data-input-id="poDate" data-date-field="true" data-placeholder="DD-MMM-YYYY">13-AUG-2026</div>
                                         </div>
                                     </div>
                                     <div class="meta-sub-row">
                                         <div class="meta-sub-cell border-right">
                                             <div class="cell-label-inline">Buyer's Order No.</div>
-                                            <div class="cell-val-inline" id="previewBuyerOrderNo">-</div>
+                                            <div class="cell-val-inline editable-preview" id="previewBuyerOrderNo" contenteditable="true" data-input-id="buyerOrderNo" data-placeholder="-">-</div>
                                         </div>
                                         <div class="meta-sub-cell">
                                             <div class="cell-label-inline">Dated</div>
-                                            <div class="cell-val-inline" id="previewBuyerOrderDate">-</div>
+                                            <div class="cell-val-inline editable-preview" id="previewBuyerOrderDate" contenteditable="true" data-input-id="buyerOrderDate" data-date-field="true" data-placeholder="-">-</div>
                                         </div>
                                     </div>
                                 </div>
@@ -262,7 +270,7 @@
                             <!-- Subject Header Bar -->
                             <div class="grid-table-row subject-row border-top border-bottom">
                                 <div class="subject-content">
-                                    <strong>Subject:</strong> <span id="previewPoSubject">Order for Supply of Paper Jharokha</span>
+                                    <strong>Subject:</strong> <span id="previewPoSubject" class="editable-preview" contenteditable="true" data-input-id="poSubject" data-placeholder="Enter Subject">Order for Supply of Paper Jharokha</span>
                                 </div>
                             </div>
 
@@ -272,7 +280,7 @@
                                     <thead>
                                         <tr>
                                             <th style="width: 7%" class="text-center">Sl. No.</th>
-                                            <th style="width: 18%">No. &Kind of Pkgs.</th>
+                                            <th style="width: 18%">No. &amp;Kind of Pkgs.</th>
                                             <th style="width: 43%">Description of Goods</th>
                                             <th style="width: 14%" class="text-center">HSN/SAC</th>
                                             <th style="width: 9%" class="text-center">Qty</th>
@@ -283,6 +291,11 @@
                                         <!-- Rendered dynamically -->
                                     </tbody>
                                     <tfoot>
+                                        <tr class="preview-add-row-tr no-print">
+                                            <td colspan="6" style="border-top: none; border-bottom: none; padding: 4px 8px; text-align: left;">
+                                                <button type="button" class="btn-preview-add-row" id="btnPreviewAddRow"><i class="fa-solid fa-plus"></i> Add Line Item</button>
+                                            </td>
+                                        </tr>
                                         <tr class="total-row-line">
                                             <td class="text-center"></td>
                                             <td></td>
@@ -298,35 +311,36 @@
                             <!-- Amount Chargeable in Words Box -->
                             <div class="grid-table-row border-top border-bottom words-row">
                                 <div class="words-label">Amount Chargeable (in words)</div>
-                                <div class="words-value" id="previewAmountWords" class="editable-preview" contenteditable="true" data-input-id="amountWords">Ten Thousand Five Hundred E.&O.E</div>
+                                <div class="words-value editable-preview" id="previewAmountWords" contenteditable="true" data-input-id="amountWords" data-placeholder="Amount in words">Ten Thousand Five Hundred E.&amp;O.E</div>
                             </div>
 
                             <!-- Payment & Terms Grid -->
                             <div class="grid-table-row border-bottom terms-row">
-                                <div class="terms-cell">
-                                    <div><strong>Mode/Terms of Payment :</strong> <span id="previewPaymentTerms" class="editable-preview" contenteditable="true" data-input-id="paymentTerms">-</span></div>
-                                    <div style="margin-top: 6px;"><strong>Other References:</strong> <span id="previewOtherRef" class="editable-preview" contenteditable="true" data-input-id="otherRef">-</span></div>
+                                <div class="terms-cell" style="width: 100%;">
+                                    <div><strong>Mode/Terms of Payment :</strong> <span id="previewPaymentTerms" class="editable-preview" contenteditable="true" data-input-id="paymentTerms" data-placeholder="-">-</span></div>
+                                    <div style="margin-top: 6px;"><strong>Other References:</strong> <span id="previewOtherRef" class="editable-preview" contenteditable="true" data-input-id="otherRef" data-placeholder="-">-</span></div>
                                 </div>
                             </div>
 
                             <!-- Company Footer & Signatory Grid -->
                             <div class="grid-table-row company-footer-row">
                                 <div class="footer-company-info">
-                                    <div class="company-heading">For <span id="previewCompanyName" class="editable-preview" contenteditable="true" data-input-id="companyName">HELP US GREEN LLP</span> <span id="previewCompanyAddressShort" class="editable-preview" contenteditable="true" data-input-id="companyAddress">C-8/3SITE-1 Industrial Area Panki, Kanpur- 208022 Uttar Pradesh -India</span></div>
-                                    <div class="company-tax">Company's GSTIN/UIN: <strong id="previewCompanyGstin" class="editable-preview" contenteditable="true" data-input-id="companyGstin">09AAMFH5783P1ZC</strong></div>
-                                    <div class="company-email">E-Mail: <span id="previewCompanyEmail" class="editable-preview" contenteditable="true" data-input-id="companyEmail">hello@helpusgreen.com</span></div>
+                                    <div class="company-heading">For <span id="previewCompanyName" class="editable-preview" contenteditable="true" data-input-id="companyName" data-placeholder="Company Name">HELP US GREEN LLP</span> <span id="previewCompanyAddressShort" class="editable-preview" contenteditable="true" data-input-id="companyAddress" data-placeholder="Company Address">C-8/3SITE-1 Industrial Area Panki, Kanpur- 208022 Uttar Pradesh -India</span></div>
+                                    <div class="company-tax">Company's GSTIN/UIN: <strong id="previewCompanyGstin" class="editable-preview" contenteditable="true" data-input-id="companyGstin" data-placeholder="GSTIN/UIN">09AAMFH5783P1ZC</strong></div>
+                                    <div class="company-email">E-Mail: <span id="previewCompanyEmail" class="editable-preview" contenteditable="true" data-input-id="companyEmail" data-placeholder="Email">hello@helpusgreen.com</span></div>
                                     <div class="partner-info">
-                                        <div class="partner-name">Karan Rastogi</div>
-                                        <div class="partner-title">Partner</div>
+                                        <div class="partner-name editable-preview" id="previewSignatoryName" contenteditable="true" data-input-id="signatoryName" data-placeholder="Signatory Name">Karan Rastogi</div>
+                                        <div class="partner-title editable-preview" id="previewSignatoryTitle" contenteditable="true" data-input-id="signatoryTitle" data-placeholder="Designation">Partner</div>
                                     </div>
                                 </div>
 
                                 <div class="footer-signatory-info" style="text-align: center;">
                                     <div class="sig-title">Authorised Signatory</div>
 
-                                    <div class="signature-display-container">
+                                    <div class="signature-display-container editable-media" id="previewSignatureContainer" title="Click to change signature image">
                                         <img id="previewSignatureImg" src="Untitled.png" alt="Signature" style="display: block; max-height: 75px; max-width: 180px; margin-top: 20px; margin-left: auto; margin-right: auto; object-fit: contain;">
-                                        
+                                        <div id="previewSignatureText" class="signature-handwritten" style="display: none;">Signature</div>
+                                        <span class="media-edit-hint no-print"><i class="fa-solid fa-pen"></i> Change Signature</span>
                                     </div>
                                 </div>
                             </div>

@@ -287,8 +287,152 @@ textarea:focus {
     font-size: 0.82rem;
 }
 
-.preview-title { font-weight: 600; color: white; }
+.preview-title { font-weight: 600; color: white; display: flex; align-items: center; gap: 0.5rem; }
+.preview-badge-editable {
+    font-size: 0.72rem;
+    font-weight: 500;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+}
 .preview-hint { color: var(--text-muted); }
+
+/* Inline Editable Preview Fields */
+.editable-preview {
+    border-radius: 3px;
+    transition: background-color 0.15s ease, outline-color 0.15s ease;
+    cursor: text;
+    min-width: 24px;
+    display: inline-block;
+}
+
+div.editable-preview,
+td.editable-preview {
+    display: block;
+}
+
+td.editable-preview {
+    display: table-cell;
+}
+
+.editable-preview:hover {
+    background-color: rgba(2, 132, 199, 0.08);
+    outline: 1px dashed rgba(2, 132, 199, 0.55);
+    outline-offset: 1px;
+}
+
+.editable-preview:focus {
+    background-color: rgba(2, 132, 199, 0.12);
+    outline: 1.5px solid #0284c7;
+    outline-offset: 1px;
+}
+
+.editable-preview:empty::before {
+    content: attr(data-placeholder);
+    color: #94a3b8;
+    font-weight: normal;
+}
+
+/* Editable Media (Logo & Signature) */
+.editable-media {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 2px 6px;
+    transition: background-color 0.15s ease, outline-color 0.15s ease;
+}
+
+.editable-media:hover {
+    background-color: rgba(2, 132, 199, 0.06);
+    outline: 1px dashed rgba(2, 132, 199, 0.55);
+}
+
+.media-edit-hint {
+    display: none;
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+.editable-media:hover .media-edit-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+/* Preview Table Inline Row Actions */
+.preview-item-row {
+    position: relative;
+}
+
+.preview-item-row .btn-preview-del-row {
+    display: none;
+    position: absolute;
+    right: -22px;
+    top: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    z-index: 5;
+}
+
+.preview-item-row:hover .btn-preview-del-row {
+    display: inline-flex;
+}
+
+.btn-preview-add-row {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px dashed #38bdf8;
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+}
+
+.btn-preview-add-row:hover {
+    background: #0284c7;
+    color: #ffffff;
+    border-style: solid;
+}
+
+/* Hide edit UI during PDF export */
+.po-document.is-exporting .no-print,
+.po-document.is-exporting .btn-preview-del-row,
+.po-document.is-exporting .media-edit-hint {
+    display: none !important;
+}
+
+.po-document.is-exporting .editable-preview,
+.po-document.is-exporting .editable-media {
+    outline: none !important;
+    background-color: transparent !important;
+}
 
 /* Document Wrapper */
 .po-document-wrapper {
@@ -632,8 +776,12 @@ input[type="file"]::file-selector-button {
         padding: 0 !important;
         overflow: hidden;
     }
-    .no-print, header, .form-section, .preview-toolbar { 
+    .no-print, header, .form-section, .preview-toolbar, .btn-preview-del-row, .media-edit-hint { 
         display: none !important; 
+    }
+    .editable-preview, .editable-media {
+        outline: none !important;
+        background: transparent !important;
     }
     .main-content { 
         display: block !important; 
